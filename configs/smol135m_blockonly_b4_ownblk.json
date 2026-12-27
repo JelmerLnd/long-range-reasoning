@@ -1,0 +1,98 @@
+{
+  "model": {
+    "vocab_size": 49152,
+    "d_model": 576,
+    "n_layers": 31,
+    "n_heads": 9,
+    "n_kv_heads": 3,
+    "mlp_type": "swiglu",
+    "mlp_hidden": 1536,
+    "norm": "rmsnorm",
+    "qk_norm": false,
+    "dropout": 0.0,
+    "tie_embeddings": true,
+    "bias": false,
+    "init_std": 0.02,
+    "attention": "block",
+    "block_size": 4,
+    "summary_tokens_per_block": 1,
+    "window": 128,
+    "block_lookback": null,
+    "attn_backend": "flex_sorted",
+    "block_init": "learned",
+    "separate_block_mlp": false,
+    "block_aux_loss_weight": 0.0,
+    "pos_encoding": "rope",
+    "rope_base": 10000.0,
+    "max_positions": 8192,
+    "within_block_pos_emb": false,
+    "n_loops": 1,
+    "loop_start": 4,
+    "loop_end": 26,
+    "loop_input_injection": "none",
+    "loop_embedding": false,
+    "loop_sampling": "fixed",
+    "loop_backprop_last": null,
+    "layer_pattern": "6N,3B,1N,3B,1N,3B,1N,3B,1N,3B,6N",
+    "last_token_sees_own_block": true
+  },
+  "data": {
+    "tokenizer": "HuggingFaceTB/SmolLM2-135M",
+    "source": "bin",
+    "hf_dataset": "deepmind/pg19",
+    "hf_config": null,
+    "hf_text_field": "text",
+    "hf_split": "train",
+    "hf_eval_split": "validation",
+    "pack": "concat",
+    "text_glob": "data/*.txt",
+    "synthetic_task": "copy",
+    "bin_files": [
+      "C:/Users/jelme/Desktop/Codex/Long range reasoning/data/train_mix.txt"
+    ],
+    "bin_eval_files": [
+      "C:/Users/jelme/Desktop/Codex/Long range reasoning/data/eval_mix.txt"
+    ],
+    "bin_reload_every": 100
+  },
+  "train": {
+    "seq_len": 2048,
+    "chunk_len": null,
+    "bptt_chunks": 1,
+    "batch_size": 1,
+    "grad_accum": 16,
+    "max_steps": 3000,
+    "lr": 0.0006,
+    "min_lr_ratio": 0.1,
+    "schedule": "cosine",
+    "warmup_steps": 300,
+    "decay_frac": 0.2,
+    "weight_decay": 0.1,
+    "beta1": 0.9,
+    "beta2": 0.95,
+    "grad_clip": 1.0,
+    "dtype": "bf16",
+    "compile": true,
+    "device": "auto",
+    "seed": 0,
+    "log_every": 10,
+    "eval_every": 250,
+    "save_every": 250,
+    "out_dir": "runs/smol135m_blockonly_b4_ownblk"
+  },
+  "eval": {
+    "eval_batches": 6,
+    "ppl_buckets": 8,
+    "needle": true,
+    "needle_lengths": [
+      1024,
+      2048
+    ],
+    "needle_depths": [
+      0.5
+    ],
+    "needle_trials": 3,
+    "block_usage": true,
+    "needle_without_blocks": false
+  }
+}

@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Block-token model builder</title>
+<meta name="claude:search" content="A configurator for a block-token language model: sliding-window attention plus compressed block tokens, with optional looped layers. Set block size, window, looping, model size, batch and training options, see the attention mask, layer stack, parameter count and cost estimates, then copy the JSON config for the training script. Like a model-architecture calculator or hyperparameter editor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0b0d12,#e8ebf5);--mute:light-dark(#5a6070,#97a0b8);--zone:light-dark(#eef2ff,#121831);--line:light-dark(#d5dcf2,#253055);--co:#1240e0;--coi:light-dark(#1240e0,#7d9bff);--acc:light-dark(#e2451c,#ff7a4d);--warn:light-dark(#b3261e,#ff8a80);--off:light-dark(#f3f5fb,#0f1428)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.1;margin:0}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+header{background:var(--co);color:#fff;padding:18px max(3vw,16px)}
+header .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;max-width:1400px;margin:auto}
+header h1{font-size:clamp(26px,3.4vw,40px)}
+header p{margin:4px 0 0;opacity:.85;font-size:15px}
+header .tools{display:flex;flex-wrap:wrap;gap:8px}
+button,select,input{font:inherit;font-size:16px}
+button{min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--coi)}
+button.pri{background:var(--co);color:#fff;border-color:var(--co)}
+header button,header select{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.4)}
+header select option{color:#000}
+header select{min-height:44px;border-radius:6px;padding:0 10px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{max-width:1400px;margin:auto;padding:16px max(3vw,16px) 48px;display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:24px}
+@media(max-width:980px){main{grid-template-columns:minmax(0,1fr)}}
+#form details{border-top:1px solid var(--line)}
+#form summary{cursor:pointer;padding:12px 0;font:600 18px "Space Grotesk",Inter,sans-serif;list-style:none;display:flex;justify-content:space-between}
+#form summary::after{content:"+";color:var(--mute)}
+#form details[open] summary::after{content:"–"}
+.f{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,150px);gap:4px 12px;align-items:center;padding:6px 0}
+.f label{font-size:15px;font-weight:500}
+.f small{grid-column:1/-1;color:var(--mute);font-size:13px;line-height:1.35}
+.f input[type=number],.f input[type=text],.f select{width:100%;min-height:40px;padding:4px 8px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink)}
+.f input[type=checkbox]{width:24px;height:24px;justify-self:end;accent-color:var(--co)}
+.f.hide{display:none}
+.f.road{opacity:.55}
+.panel{background:var(--zone);border-radius:8px;padding:16px}
+#right{display:grid;gap:20px;align-content:start}
+.two{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:20px}
+@media(max-width:1180px){.two{grid-template-columns:minmax(0,1fr)}}
+h2{font-size:22px;margin-bottom:8px}
+h3{font-size:17px;margin:14px 0 6px}
+.sub{color:var(--mute);font-size:14px;margin:0 0 10px}
+#maskwrap{position:relative}
+#mask{width:100%;aspect-ratio:1;image-rendering:pixelated;display:block;border-radius:4px;background:var(--off)}
+#maskinfo{font-size:14px;min-height:42px;margin-top:8px}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-top:6px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.zoom{display:flex;gap:10px;align-items:center;font-size:14px;margin-top:8px}
+.zoom input{flex:1}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.stat b{display:block;font:600 26px "Space Grotesk",Inter,sans-serif;color:var(--coi)}
+.stat span{font-size:13px;color:var(--mute)}
+.bars .r{display:grid;grid-template-columns:110px minmax(0,1fr) 90px;gap:8px;align-items:center;font-size:14px;margin:4px 0}
+.bars .t{height:18px;background:var(--off);border-radius:3px;overflow:hidden}
+.bars .t div{height:100%;background:var(--mute)}
+.bars .r.me .t div{background:var(--co)}
+.bars .r.me{font-weight:600}
+.bars .v{text-align:right;font-variant-numeric:tabular-nums}
+.layers{display:flex;flex-wrap:wrap;gap:4px;align-items:stretch}
+.lay{min-width:36px;padding:8px 6px;border:1px solid var(--line);border-radius:4px;text-align:center;font-size:13px;background:var(--bg)}
+.loop{display:flex;gap:4px;padding:6px;border:2px solid var(--acc);border-radius:6px;position:relative;flex-wrap:wrap}
+.loop .lay{border-color:var(--acc)}
+.lay.blay{background:var(--acc);color:#fff;opacity:.8}
+.loop em{position:absolute;top:-11px;right:8px;background:var(--zone);padding:0 6px;font-style:normal;font-weight:600;color:var(--acc);font-size:13px}
+#warn{margin:0;padding-left:20px;color:var(--warn);font-size:15px}
+#warn:empty{display:none}
+.ok{color:var(--coi);font-size:15px}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px;font-size:13px;max-height:320px;margin:6px 0}
+.act{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+textarea{width:100%;min-height:90px;font:13px ui-monospace,monospace;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:8px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+.runinput{min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+.note{font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body>
+<header><div class="row">
+  <div><h1>Block-token model builder</h1>
+  <p>Sliding-window attention + block tokens that compress every block, optionally looped. Configure, inspect, export, train.</p></div>
+  <div class="tools">
+    <select id="preset" aria-label="Preset"></select>
+    <button id="undo" type="button">Undo</button>
+    <button id="reset" type="button">Reset</button>
+  </div>
+</div></header>
+
+<main>
+  <section id="form" aria-label="Configuration"></section>
+
+  <section id="right">
+    <div class="two">
+      <div class="panel">
+        <h2>Attention mask</h2>
+        <p class="sub" id="masksub">Rows are queries, columns keys, over the interleaved sequence.</p>
+        <div id="maskwrap"><canvas id="mask" width="400" height="400"></canvas></div>
+        <div class="key">
+          <span><i style="background:var(--co)"></i>normal key visible</span>
+          <span><i style="background:var(--acc)"></i>block key visible</span>
+          <span><i style="background:var(--line)"></i>block-token row</span>
+        </div>
+        <div class="zoom"><label for="zoomK">Tokens shown</label><input type="range" id="zoomK" min="16" max="512" step="16" value="384"><span id="zoomV">384</span></div>
+        <div id="maskinfo" class="note">Hover the mask to read one query's row.</div>
+      </div>
+      <div class="panel">
+        <h2>At a glance</h2>
+        <div class="stats" id="stats"></div>
+        <h3>Layer stack</h3>
+        <div class="layers" id="layers"></div>
+        <h3>Checks</h3>
+        <ul id="warn"></ul><div id="okmsg" class="ok"></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Cost at long context</h2>
+      <p class="sub">Inference per token, at the end of a context of the length below, against the two baselines with the same size.</p>
+      <div class="f" style="max-width:520px"><label for="ctxC">Context length (tokens)</label><input type="number" id="ctxC" value="65536" min="128" step="1024"></div>
+      <div class="f" style="max-width:520px"><label for="tflops">Effective GPU throughput (TFLOP/s)</label><input type="number" id="tflops" value="100" min="1" step="10"></div>
+      <div class="two">
+        <div><h3>Keys each query attends to</h3><div class="bars" id="b1"></div></div>
+        <div><h3>KV cache (bf16)</h3><div class="bars" id="b2"></div></div>
+      </div>
+      <div class="two">
+        <div><h3>Attention FLOPs per token</h3><div class="bars" id="b3"></div></div>
+        <div><h3>Training run</h3><div class="stats" id="trainstats"></div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Export</h2>
+      <p class="sub">Save this as a JSON file and train it with the script in the project folder.</p>
+      <div class="act"><button class="pri" id="copyJson" type="button">Copy config JSON</button><button id="copyCmd" type="button">Copy train command</button><span id="copied" class="note" aria-live="polite"></span></div>
+      <pre id="cmd"></pre>
+      <pre id="json"></pre>
+      <h3>Import</h3>
+      <textarea id="importTxt" aria-label="Paste a config JSON"></textarea>
+      <div class="act"><button id="importBtn" type="button">Apply pasted JSON</button><input type="file" id="importFile" accept=".json,application/json" aria-label="Open a config file"><span id="importMsg" class="note"></span></div>
+    </div>
+
+    <div class="panel" id="runs">
+      <h2>Runs</h2>
+      <div id="runsOff">
+        <p class="sub">Training runs launch from this page when it is opened through the local server on the machine with the GPU:</p>
+        <pre>cd block_token_model
+pip install -r requirements.txt
+python serve.py            # then open http://localhost:8765</pre>
+        <p class="note">From there you can launch runs, watch loss curves, and compare loss by position (does far context help?) across the block model and the baselines.</p>
+      </div>
+      <div id="runsOn" hidden></div>
+    </div>
+  </section>
+</main>
+
+<script>
+{
+const DEFAULTS = {"model": {"vocab_size": 49152, "d_model": 576, "n_layers": 30, "n_heads": 9, "n_kv_heads": 3, "mlp_type": "swiglu", "mlp_hidden": 1536, "norm": "rmsnorm", "qk_norm": false, "dropout": 0.0, "tie_embeddings": true, "bias": false, "init_std": 0.02, "attention": "block", "block_size": 16, "summary_tokens_per_block": 1, "window": 128, "block_lookback": null, "attn_backend": "auto", "layer_pattern": "", "last_token_sees_own_block": false, "block_init": "learned", "separate_block_mlp": false, "block_aux_loss_weight": 0.0, "pos_encoding": "rope", "rope_base": 10000.0, "max_positions": 8192, "within_block_pos_emb": false, "n_loops": 1, "loop_start": 4, "loop_end": 26, "loop_input_injection": "none", "loop_embedding": false, "loop_sampling": "fixed", "loop_backprop_last": null}, "data": {"tokenizer": "HuggingFaceTB/SmolLM-135M", "source": "hf", "hf_dataset": "deepmind/pg19", "hf_config": null, "hf_text_field": "text", "hf_split": "train", "hf_eval_split": "validation", "pack": "within_doc", "text_glob": "data/*.txt", "bin_files": [], "bin_eval_files": [], "bin_dtype": "uint16", "bin_eos": 0, "bin_reload_every": 100, "synthetic_task": "copy"}, "train": {"seq_len": 4096, "chunk_len": null, "bptt_chunks": 1, "batch_size": 8, "grad_accum": 1, "max_steps": 10000, "lr": 0.0003, "min_lr_ratio": 0.1, "schedule": "cosine", "warmup_steps": 500, "decay_frac": 0.2, "weight_decay": 0.1, "beta1": 0.9, "beta2": 0.95, "grad_clip": 1.0, "dtype": "bf16", "compile": false, "device": "auto", "seed": 0, "log_every": 10, "eval_every": 500, "save_every": 2000, "out_dir": "runs/default"}, "eval": {"eval_batches": 20, "ppl_buckets": 8, "needle": true, "needle_lengths": [1024, 4096, 16384], "needle_depths": [0.1, 0.5, 0.9], "needle_trials": 10, "block_usage": true, "needle_without_blocks": true}};
+
+const M = c => c.model, isBlock = c => c.model.attention === "block", looped = c => c.model.n_loops > 1;
+// [section, key, label, type, extra]; type: int, float, bool, str, optint, optstr, list, or an array of options
+const SECTIONS = [
+ ["model", "Model size", [
+  ["vocab_size","Vocabulary size","int",{help:"49152 for the SmolLM tokenizer. The training script matches it to the tokenizer automatically."}],
+  ["d_model","Width (d_model)","int",{step:64}],
+  ["n_layers","Layers","int"],
+  ["n_heads","Attention heads","int"],
+  ["n_kv_heads","KV heads (blank = all)","optint",{help:"Fewer KV heads than query heads = grouped-query attention; shrinks the cache."}],
+  ["mlp_type","MLP type",["swiglu","gelu"]],
+  ["mlp_hidden","MLP hidden size (blank = auto)","optint",{help:"Auto is 8/3·d for SwiGLU, 4·d for GELU, rounded to 64."}],
+  ["norm","Normalisation",["rmsnorm","layernorm"]],
+  ["qk_norm","QK-norm","bool"],
+  ["dropout","Dropout","float",{step:0.05}],
+  ["tie_embeddings","Tie input and output embeddings","bool"],
+  ["bias","Bias terms","bool"],
+  ["init_std","Init std","float",{step:0.005}],
+ ]],
+ ["model", "Attention pattern", [
+  ["attention","Attention type",["block","sliding","full"],{help:"block = the proposed model. sliding and full are the baselines."}],
+  ["block_size","Tokens per block (B)","int",{show:isBlock,help:"After every B tokens, block tokens are inserted that compress that block."}],
+  ["summary_tokens_per_block","Block tokens per block","int",{show:isBlock,help:"More than one gives each block more room in long-range memory."}],
+  ["window","Sliding window (n)","int",{show:c=>c.model.attention!=="full",help:"How many recent normal tokens each token sees directly. Must be ≥ B."}],
+  ["block_lookback","Block lookback (blank = all)","optint",{show:isBlock,help:"Limit how many earlier blocks are visible. Blank = every earlier block."}],
+  ["attn_backend","Attention kernel",["auto","flex","flex_sorted","split","dense"],{help:"flex = block-sparse FlexAttention (GPU). flex_sorted = flex with block-token keys moved to the end so far more tiles are skipped. split = window chunks + block tokens in one fused SDPA call (fast on Windows and WSL, no compile needed). dense = plain masked SDPA, for CPU and debugging. All give the same result."}],
+  ["layer_pattern","Layer pattern (blank = all normal)","str",{show:isBlock,help:"Which layers are normal (N) and which are block-only (B), e.g. 6N,3B,1N,3B,6N. A block-only layer runs attention and MLP on the block tokens only: each block token sees itself and all earlier block tokens, and normal tokens skip the layer. The number of layers must match Layers."}],
+  ["last_token_sees_own_block","Last token sees its own block token","bool",{show:isBlock,help:"The last normal token of each block also attends to that block's own block token (computed in the same step), not only to the block tokens of earlier blocks."}],
+ ]],
+ ["model", "Block tokens", [
+  ["block_init","Block-token input",["learned","mean"],{show:isBlock,help:"learned: a learned query vector. mean: learned vector + mean of the block's token embeddings."}],
+  ["separate_block_mlp","Separate MLP for block tokens","bool",{show:isBlock,help:"Attention stays shared; block tokens get their own MLP weights."}],
+  ["block_aux_loss_weight","Block-token prediction loss weight","float",{show:isBlock,step:0.05,help:"Block tokens also predict the token after their block. 0 = off."}],
+ ]],
+ ["model", "Positions", [
+  ["pos_encoding","Position encoding",["rope","learned","none"],{help:"RoPE generalises to longer texts; learned is capped at max positions."}],
+  ["rope_base","RoPE base","float",{show:c=>c.model.pos_encoding==="rope",step:1000}],
+  ["max_positions","Max positions","int",{show:c=>c.model.pos_encoding==="learned"}],
+  ["within_block_pos_emb","Position-in-block embedding","bool",{show:isBlock,help:"Learned embedding for a token's offset inside its block (0…B−1)."}],
+ ]],
+ ["model", "Looping (recurrent depth)", [
+  ["n_loops","Loops","int",{help:"1 = an ordinary model. More repeats a range of layers; block tokens re-compress on every loop."}],
+  ["loop_start","First looped layer","int",{show:looped}],
+  ["loop_end","Last looped layer + 1","int",{show:looped}],
+  ["loop_input_injection","Re-inject input each loop",["none","add","gate"],{show:looped}],
+  ["loop_embedding","Loop-iteration embedding","bool",{show:looped}],
+  ["loop_sampling","Loops during training",["fixed","uniform","poisson"],{show:looped,help:"Random loop counts train the model to work at any depth."}],
+  ["loop_backprop_last","Backprop through last k loops (blank = all)","optint",{show:looped}],
+ ]],
+ ["train", "Training", [
+  ["seq_len","Sequence length","int",{step:256}],
+  ["chunk_len","Chunk length (blank = whole)","optint",{help:"Process long sequences in chunks, carrying block tokens and the last n tokens' keys and values between chunks."}],
+  ["bptt_chunks","Backprop through chunks","int",{show:c=>c.train.chunk_len!=null,help:"Gradients flow through this many chunks before the carried cache is detached."}],
+  ["batch_size","Batch size","int"],
+  ["grad_accum","Gradient accumulation","int"],
+  ["max_steps","Steps","int",{step:1000}],
+  ["lr","Learning rate","float",{step:0.0001}],
+  ["min_lr_ratio","Final LR / peak LR","float",{step:0.05}],
+  ["schedule","LR schedule",["cosine","wsd","constant"]],
+  ["warmup_steps","Warmup steps","int",{step:100}],
+  ["decay_frac","Decay fraction (WSD)","float",{show:c=>c.train.schedule==="wsd",step:0.05}],
+  ["weight_decay","Weight decay","float",{step:0.01}],
+  ["beta1","Adam β1","float",{step:0.01}],
+  ["beta2","Adam β2","float",{step:0.01}],
+  ["grad_clip","Gradient clip","float",{step:0.1}],
+  ["dtype","Precision",["bf16","fp16","fp32"]],
+  ["compile","torch.compile","bool"],
+  ["device","Device",["auto","cuda","mps","cpu"]],
+  ["seed","Seed","int"],
+  ["log_every","Log every","int"],
+  ["eval_every","Eval every","int"],
+  ["save_every","Checkpoint every","int"],
+  ["out_dir","Output folder","str"],
+ ]],
+ ["data", "Data", [
+  ["source","Source",["hf","text","bin","synthetic"],{help:"hf = a streamed Hugging Face dataset; text = your own .txt files; bin = pre-tokenized token files; synthetic = long-range toy tasks."}],
+  ["tokenizer","Tokenizer","str",{show:c=>c.data.source!=="synthetic",help:"HuggingFaceTB/SmolLM-135M, or bytes for an offline byte tokenizer."}],
+  ["hf_dataset","Dataset","str",{show:c=>c.data.source==="hf",help:"e.g. deepmind/pg19 (books), HuggingFaceFW/fineweb-edu"}],
+  ["hf_config","Dataset config","optstr",{show:c=>c.data.source==="hf"}],
+  ["hf_text_field","Text field","str",{show:c=>c.data.source==="hf"}],
+  ["hf_split","Train split","str",{show:c=>c.data.source==="hf"}],
+  ["hf_eval_split","Eval split","str",{show:c=>c.data.source==="hf"}],
+  ["text_glob","Text files","str",{show:c=>c.data.source==="text"}],
+  ["bin_files","Train .bin files (comma-separated, globs ok)","strlist",{show:c=>c.data.source==="bin"}],
+  ["bin_eval_files","Eval .bin files","strlist",{show:c=>c.data.source==="bin"}],
+  ["bin_dtype","Token dtype",["uint16","uint32","int32"],{show:c=>c.data.source==="bin"}],
+  ["bin_eos","End-of-document token id","int",{show:c=>c.data.source==="bin"}],
+  ["bin_reload_every","Re-check data files every N batches","int",{show:c=>c.data.source==="bin",help:"Entries can be .txt list files (one .bin path per line). Edit the list while a run trains and the new mix is used within N batches, no restart. 0 = never."}],
+  ["pack","Packing",["within_doc","concat"],{show:c=>c.data.source!=="synthetic",help:"within_doc keeps each window inside one document, so long books stay long."}],
+  ["synthetic_task","Synthetic task",["copy","recall"],{show:c=>c.data.source==="synthetic",help:"copy: repeat the first half. recall: key/value pairs hidden far back, queried at the end."}],
+ ]],
+ ["eval", "Evaluation", [
+  ["eval_batches","Eval batches","int"],
+  ["ppl_buckets","Position buckets","int",{help:"Loss is reported per slice of the sequence, to see if far context helps."}],
+  ["needle","Needle in a haystack","bool"],
+  ["needle_lengths","Needle context lengths","list",{show:c=>c.eval.needle}],
+  ["needle_depths","Needle depths (0–1)","list",{show:c=>c.eval.needle}],
+  ["needle_trials","Trials per cell","int",{show:c=>c.eval.needle}],
+  ["block_usage","Block-token use checks","bool",{show:c=>c.model.attention==="block",help:"At every eval, also measure the loss with block tokens hidden, with only far ones hidden, and swapped with another sequence's, plus how much attention goes to them."}],
+  ["needle_without_blocks","Needle without blocks too","bool",{show:c=>c.model.attention==="block"&&c.eval.needle,help:"Repeat the needle test with block tokens hidden."}],
+ ]],
+];
+const ROADMAP = [["Second hierarchy level","Blocks of blocks: a level-2 token every k block tokens."],["Wide block tokens","Block bus wider than the token bus, with low-rank or Monarch weights."],["Landmark retrieval","Queries pick the most relevant far blocks and read their raw tokens."]];
+
+const clone = o => JSON.parse(JSON.stringify(o));
+const PRESETS = {
+ "SmolLM-135M size · block tokens": c => c,
+ "SmolLM-135M · looped (layers 4–13, 3×)": c => (Object.assign(c.model,{n_layers:20,n_loops:3,loop_start:4,loop_end:14,loop_input_injection:"add",loop_embedding:true,loop_sampling:"uniform",loop_backprop_last:2}),Object.assign(c.train,{chunk_len:1024,bptt_chunks:2,out_dir:"runs/looped"}),c),
+ "Baseline · full attention": c => (c.model.attention="full",c.train.out_dir="runs/full",c),
+ "Baseline · sliding window only": c => (c.model.attention="sliding",c.train.out_dir="runs/sliding",c),
+ "SmolLM-360M size · block tokens": c => (Object.assign(c.model,{d_model:960,n_layers:32,n_heads:15,n_kv_heads:5,mlp_hidden:2560}),c.train.out_dir="runs/block360m",c),
+ "Long books · 32k chunks of 2k": c => (Object.assign(c.train,{seq_len:32768,chunk_len:2048,bptt_chunks:2,batch_size:1,grad_accum:8,out_dir:"runs/long"}),c.eval.needle_lengths=[4096,16384,65536],c),
+ "Invisible_reasoning data · 6 GB GPU": c => (Object.assign(c.data,{source:"bin",tokenizer:"HuggingFaceTB/SmolLM2-135M",pack:"concat",bin_files:["C:/Users/jelme/Desktop/Codex/Long range reasoning/data/train_mix.txt"],bin_eval_files:["C:/Users/jelme/Desktop/Codex/Long range reasoning/data/eval_mix.txt"]}),Object.assign(c.train,{seq_len:2048,batch_size:1,grad_accum:16,out_dir:"runs/invisible_reasoning_block"}),c.model.attn_backend="dense",c.eval.needle_lengths=[1024,2048],c),
+ "Invisible_reasoning data · Triton (flex attention)": c => (Object.assign(c.data,{source:"bin",tokenizer:"HuggingFaceTB/SmolLM2-135M",pack:"concat",bin_files:["C:/Users/jelme/Desktop/Codex/Long range reasoning/data/train_mix.txt"],bin_eval_files:["C:/Users/jelme/Desktop/Codex/Long range reasoning/data/eval_mix.txt"]}),Object.assign(c.train,{seq_len:2048,batch_size:1,grad_accum:16,out_dir:"runs/invisible_reasoning_flex"}),c.model.attn_backend="flex",c.eval.needle_lengths=[1024,2048],c),
+ "Quick compare · small model on your data": c => (Object.assign(c.model,{d_model:384,n_layers:12,n_heads:6,n_kv_heads:2,mlp_hidden:1024,attn_backend:"dense"}),Object.assign(c.data,{source:"bin",tokenizer:"HuggingFaceTB/SmolLM2-135M",pack:"concat",bin_files:["C:/Users/jelme/Desktop/Codex/Long range reasoning/data/train_mix.txt"],bin_eval_files:["C:/Users/jelme/Desktop/Codex/Long range reasoning/data/eval_mix.txt"]}),Object.assign(c.train,{seq_len:2048,batch_size:2,grad_accum:8,max_steps:3000,warmup_steps:200,lr:0.001,eval_every:250,save_every:1000,out_dir:"runs/quick_block"}),Object.assign(c.eval,{needle_lengths:[1024,2048],eval_batches:10,needle_trials:5}),c),
+ "PG-19 books · small model": c => (Object.assign(c.model,{d_model:384,n_layers:12,n_heads:6,n_kv_heads:2,mlp_hidden:1024,attn_backend:"dense"}),Object.assign(c.data,{source:"bin",tokenizer:"HuggingFaceTB/SmolLM2-135M",pack:"within_doc",bin_files:["C:/Users/jelme/Desktop/Codex/Long range reasoning/data/pg19/train.bin"],bin_eval_files:["C:/Users/jelme/Desktop/Codex/Long range reasoning/data/pg19/validation.bin"]}),Object.assign(c.train,{seq_len:2048,batch_size:2,grad_accum:8,max_steps:3000,warmup_steps:200,lr:0.001,eval_every:250,save_every:1000,out_dir:"runs/pg19_block"}),Object.assign(c.eval,{needle_lengths:[1024,2048],eval_batches:10,needle_trials:5}),c),
+ "SmolLM-135M block · data mix (WSL)": c => (Object.assign(c.model,{attention:"block",block_size:8,window:128,separate_block_mlp:false,attn_backend:"flex_sorted"}),Object.assign(c.data,{source:"bin",tokenizer:"HuggingFaceTB/SmolLM2-135M",pack:"concat",bin_files:["C:/Users/jelme/Desktop/Codex/Long range reasoning/data/train_mix.txt"],bin_eval_files:["C:/Users/jelme/Desktop/Codex/Long range reasoning/data/eval_mix.txt"],bin_reload_every:100}),Object.assign(c.train,{seq_len:2048,batch_size:1,grad_accum:16,compile:true,lr:0.0006,schedule:"cosine",warmup_steps:300,min_lr_ratio:0.1,max_steps:3000,eval_every:250,save_every:250,log_every:10,out_dir:"runs/smol135m_block_mix"}),Object.assign(c.eval,{eval_batches:6,needle:true,needle_lengths:[1024,2048],needle_trials:3,needle_depths:[0.1,0.5,0.9],needle_without_blocks:true,block_usage:true}),(document.getElementById("runWsl")||{}).checked=true,c),
+ "SmolLM-135M · block-only middle layers (B=4, WSL)": c => (Object.assign(c.model,{n_layers:31,mlp_hidden:1472,block_size:4,window:128,attn_backend:"flex_sorted",layer_pattern:"6N,3B,1N,3B,1N,3B,1N,3B,1N,3B,6N"}),Object.assign(c.data,{source:"bin",tokenizer:"HuggingFaceTB/SmolLM2-135M",pack:"concat",bin_files:["C:/Users/jelme/Desktop/Codex/Long range reasoning/data/train_mix.txt"],bin_eval_files:["C:/Users/jelme/Desktop/Codex/Long range reasoning/data/eval_mix.txt"]}),Object.assign(c.train,{seq_len:2048,batch_size:1,grad_accum:16,max_steps:3000,lr:0.0006,schedule:"cosine",warmup_steps:300,compile:true,eval_every:250,save_every:250,out_dir:"runs/smol135m_blockonly_b4"}),Object.assign(c.eval,{needle_lengths:[1024,2048],eval_batches:6,needle_trials:3,needle_depths:[0.1,0.5,0.9],needle_without_blocks:true}),(document.getElementById("runWsl")||{}).checked=true,c),
+ "SmolLM-135M · block-only middle layers, last token sees own block (B=4, WSL)": c => (Object.assign(c.model,{n_layers:31,mlp_hidden:1536,block_size:4,window:128,attn_backend:"flex_sorted",layer_pattern:"6N,3B,1N,3B,1N,3B,1N,3B,1N,3B,6N",last_token_sees_own_block:true}),Object.assign(c.data,{source:"bin",tokenizer:"HuggingFaceTB/SmolLM2-135M",pack:"concat",bin_files:["C:/Users/jelme/Desktop/Codex/Long range reasoning/data/train_mix.txt"],bin_eval_files:["C:/Users/jelme/Desktop/Codex/Long range reasoning/data/eval_mix.txt"]}),Object.assign(c.train,{seq_len:2048,batch_size:1,grad_accum:16,max_steps:3000,lr:0.0006,schedule:"cosine",warmup_steps:300,compile:true,eval_every:250,save_every:250,out_dir:"runs/smol135m_blockonly_b4_ownblk"}),Object.assign(c.eval,{needle_lengths:[1024,2048],eval_batches:6,needle_trials:3,needle_depths:[0.5],needle_without_blocks:false}),(document.getElementById("runWsl")||{}).checked=true,c),
+ "SmolLM-135M size · 1 normal + 3 block-only, repeated (B=4, WSL)": c => (Object.assign(c.model,{n_layers:29,mlp_hidden:1536,block_size:4,window:128,attn_backend:"flex_sorted",layer_pattern:"1N,3B,1N,3B,1N,3B,1N,3B,1N,3B,1N,3B,1N,3B,1N"}),Object.assign(c.data,{source:"bin",tokenizer:"HuggingFaceTB/SmolLM2-135M",pack:"concat",bin_files:["C:/Users/jelme/Desktop/Codex/Long range reasoning/data/train_mix.txt"],bin_eval_files:["C:/Users/jelme/Desktop/Codex/Long range reasoning/data/eval_mix.txt"]}),Object.assign(c.train,{seq_len:2048,batch_size:1,grad_accum:16,max_steps:3000,lr:0.0006,schedule:"cosine",warmup_steps:300,compile:true,eval_every:250,save_every:250,out_dir:"runs/smol135m_1n3b_b4"}),Object.assign(c.eval,{needle_lengths:[1024,2048],eval_batches:6,needle_trials:3,needle_depths:[0.1,0.5,0.9],needle_without_blocks:true}),(document.getElementById("runWsl")||{}).checked=true,c),
+ "Tiny CPU test · copy task": c => (Object.assign(c.model,{vocab_size:64,d_model:128,n_layers:4,n_heads:4,n_kv_heads:null,mlp_hidden:null,block_size:8,window:32}),Object.assign(c.data,{source:"synthetic",synthetic_task:"copy"}),Object.assign(c.train,{seq_len:256,batch_size:16,max_steps:1500,lr:0.002,warmup_steps:50,dtype:"fp32",log_every:50,eval_every:500,save_every:0,out_dir:"runs/tiny_copy"}),Object.assign(c.eval,{eval_batches:4,ppl_buckets:4,needle:false}),c),
+};
+
+let cfg = clone(DEFAULTS), hist = [];
+try { const s = localStorage.getItem("btm-config"); if (s) cfg = merge(clone(DEFAULTS), JSON.parse(s)); } catch (e) {}
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+
+function merge(base, o) {
+  for (const sec of Object.keys(base)) if (o && o[sec]) for (const k of Object.keys(base[sec])) if (k in o[sec]) base[sec][k] = o[sec][k];
+  return base;
+}
+
+// ---------- form ----------
+function buildForm() {
+  let h = "";
+  SECTIONS.forEach(([sec, title, fields], i) => {
+    h += `<details ${i < 3 || i === 4 ? "open" : ""}><summary>${title}</summary>`;
+    for (const [key, label, type, ex = {}] of fields) {
+      const id = `f_${sec}_${key}`;
+      let input;
+      if (Array.isArray(type)) input = `<select id="${id}">${type.map(o => `<option>${o}</option>`).join("")}</select>`;
+      else if (type === "bool") input = `<input type="checkbox" id="${id}">`;
+      else if (type === "str" || type === "optstr" || type === "list" || type === "strlist") input = `<input type="text" id="${id}">`;
+      else input = `<input type="number" id="${id}" step="${ex.step || (type === "float" ? "any" : 1)}" ${type.endsWith("int") ? 'min="0"' : ""}>`;
+      h += `<div class="f" data-k="${sec}.${key}"><label for="${id}">${label}</label>${input}${ex.help ? `<small>${ex.help}</small>` : ""}</div>`;
+    }
+    h += `</details>`;
+  });
+  h += `<details><summary>Planned (not built yet)</summary>${ROADMAP.map(([a, b]) => `<div class="f road"><label>${a}</label><input type="checkbox" disabled aria-label="${a}"><small>${b}</small></div>`).join("")}</details>`;
+  $("form").innerHTML = h;
+  $("form").addEventListener("change", onField);
+  $("form").addEventListener("input", e => { if (e.target.type !== "checkbox" && e.target.tagName !== "SELECT") onField(e, true); });
+}
+function fieldDef(sec, key) { for (const [s, , fs] of SECTIONS) if (s === sec) for (const f of fs) if (f[0] === key) return f; }
+function readField(sec, key, el) {
+  const type = fieldDef(sec, key)[2];
+  if (type === "bool") return el.checked;
+  if (Array.isArray(type) || type === "str") return el.value;
+  if (type === "optstr") return el.value.trim() === "" ? null : el.value;
+  if (type === "strlist") return el.value.split(",").map(s => s.trim()).filter(Boolean);
+  if (type === "list") return el.value.split(",").map(s => s.trim()).filter(Boolean).map(Number).filter(v => !isNaN(v));
+  if (el.value === "") return type.startsWith("opt") ? null : undefined;
+  return type === "float" ? parseFloat(el.value) : parseInt(el.value, 10);
+}
+let lastPush = 0;
+function onField(e, typing) {
+  const f = e.target.closest(".f"); if (!f || !f.dataset.k) return;
+  const [sec, key] = f.dataset.k.split(".");
+  const v = readField(sec, key, e.target);
+  if (v === undefined || (typeof v === "number" && isNaN(v))) return;
+  if (!typing || Date.now() - lastPush > 1500) { hist.push(clone(cfg)); lastPush = Date.now(); }
+  cfg[sec][key] = v;
+  update();
+}
+function fillForm() {
+  for (const [sec, , fields] of SECTIONS) for (const [key, , type, ex = {}] of fields) {
+    const el = $(`f_${sec}_${key}`), v = cfg[sec][key];
+    if (type === "bool") el.checked = !!v;
+    else if (type === "list" || type === "strlist") { if (document.activeElement !== el) el.value = (v || []).join(", "); }
+    else if (document.activeElement !== el) el.value = v == null ? "" : v;
+    el.closest(".f").classList.toggle("hide", !!ex.show && !ex.show(cfg));
+  }
+}
+
+// ---------- model math (mirrors btm/model.py) ----------
+function hidden(m) { if (m.mlp_hidden) return m.mlp_hidden; const h = m.mlp_type === "swiglu" ? Math.floor(8 * m.d_model / 3) : 4 * m.d_model; return 64 * Math.ceil(h / 64); }
+function params(c) {
+  const m = c.model, d = m.d_model, dh = Math.floor(d / m.n_heads), kv = m.n_kv_heads || m.n_heads, H = hidden(m), blk = m.attention === "block";
+  const nrm = m.norm === "rmsnorm" ? d : (m.bias ? 2 * d : d);
+  const mlp = d * (m.mlp_type === "swiglu" ? 2 * H : H) + (m.bias ? (m.mlp_type === "swiglu" ? 2 * H : H) : 0) + H * d + (m.bias ? d : 0);
+  const attn = d * (m.n_heads + 2 * kv) * dh + (m.bias ? (m.n_heads + 2 * kv) * dh : 0) + m.n_heads * dh * d + (m.bias ? d : 0) + (m.qk_norm ? 2 * dh : 0);
+  const layer = 2 * nrm + attn + mlp + (m.separate_block_mlp && blk ? mlp : 0);
+  const types = layerTypes(m), nB = types.filter(x => x === "B").length;
+  const emb = m.vocab_size * d;
+  let other = nrm + (blk ? m.summary_tokens_per_block * d + (m.within_block_pos_emb ? m.block_size * d : 0) : 0) + (m.pos_encoding === "learned" ? m.max_positions * d : 0);
+  const isL = m.n_loops > 1 && m.loop_end > m.loop_start;
+  if (isL) other += (m.loop_embedding ? m.n_loops * d : 0) + (m.loop_input_injection === "gate" ? d : 0);
+  const total = emb * (m.tie_embeddings ? 1 : 2) + m.n_layers * layer - nB * (m.separate_block_mlp && blk ? mlp : 0) + other;
+  return { total, nonEmb: total - emb * (m.tie_embeddings ? 1 : 2), layer, attnP: attn, mlpP: mlp, emb };
+}
+function layerTypes(m) { // "6N,3B,1N" -> ["N",...]; null if unreadable
+  if (!m.layer_pattern || !m.attention || m.attention !== "block") return Array(m.n_layers).fill("N");
+  const out = [];
+  for (const part of m.layer_pattern.replace(/\s/g, "").toUpperCase().split(",")) {
+    if (!part) continue;
+    if (/^[NB]+$/.test(part)) out.push(...part);
+    else if (/^\d+[NB]$/.test(part)) out.push(...Array(+part.slice(0, -1)).fill(part.slice(-1)));
+    else return null;
+  }
+  return out;
+}
+function vdepth(m) { return m.n_loops > 1 && m.loop_end > m.loop_start ? m.n_layers + (m.n_loops - 1) * (m.loop_end - m.loop_start) : m.n_layers; }
+function keysAvg(m, C) { // average keys per normal query over positions 0..C-1
+  const W = Math.min(m.window, C), S = m.summary_tokens_per_block, B = m.block_size;
+  const win = (W * (W + 1) / 2 + (C - W) * W) / C;
+  if (m.attention === "full") return (C + 1) / 2;
+  if (m.attention === "sliding") return win;
+  const nb = C / B; let blocks = (nb - 1) / 2;
+  if (m.block_lookback != null) blocks = Math.min(blocks, m.block_lookback);
+  return win + S * Math.max(0, blocks);
+}
+function cacheEntries(m, C) {
+  if (m.attention === "full") return C;
+  if (m.attention === "sliding") return Math.min(m.window, C);
+  const nb = Math.floor(C / m.block_size);
+  return Math.min(m.window, C) + m.summary_tokens_per_block * (m.block_lookback != null ? Math.min(nb, m.block_lookback + 1) : nb);
+}
+function validate(c) {
+  const m = c.model, t = c.train, e = [], kv = m.n_kv_heads || m.n_heads;
+  if (m.d_model % m.n_heads) e.push("Width must be divisible by the number of heads.");
+  if (m.n_heads % kv) e.push("Heads must be divisible by KV heads.");
+  if (m.pos_encoding === "rope" && (m.d_model / m.n_heads) % 2) e.push("RoPE needs an even head dimension.");
+  if (m.layer_pattern && m.attention === "block") { const lt = layerTypes(m); if (!lt) e.push("Layer pattern: use e.g. 6N,3B,1N."); else if (lt.length !== m.n_layers) e.push(`Layer pattern has ${lt.length} layers but Layers is ${m.n_layers}.`); }
+  if (m.attention === "block") {
+    if (m.block_size < 1) e.push("Tokens per block must be at least 1.");
+    if (m.window < m.block_size) e.push("Window must be ≥ tokens per block, so a block token sees its whole block.");
+    if (m.summary_tokens_per_block < 1) e.push("Need at least one block token per block.");
+    if (t.seq_len % m.block_size) e.push("Sequence length must be a multiple of tokens per block.");
+    if (t.chunk_len != null && t.chunk_len % m.block_size) e.push("Chunk length must be a multiple of tokens per block.");
+  }
+  if (m.attention !== "full" && m.window < 1) e.push("Window must be at least 1.");
+  if (m.n_loops > 1 && !(0 <= m.loop_start && m.loop_start < m.loop_end && m.loop_end <= m.n_layers)) e.push("Looped layers must satisfy 0 ≤ first < last+1 ≤ layers.");
+  if (t.chunk_len != null && t.seq_len % t.chunk_len) e.push("Sequence length must be a multiple of chunk length.");
+  if (m.pos_encoding === "learned" && t.seq_len > m.max_positions) e.push("Sequence length exceeds max positions.");
+  return e;
+}
+
+// ---------- formatting ----------
+const fmt = n => n >= 1e15 ? (n / 1e15).toFixed(2) + " P" : n >= 1e12 ? (n / 1e12).toFixed(2) + " T" : n >= 1e9 ? (n / 1e9).toFixed(2) + " G" : n >= 1e6 ? (n / 1e6).toFixed(1) + " M" : n >= 1e3 ? (n / 1e3).toFixed(1) + " k" : String(Math.round(n));
+const bytes = n => n >= 2 ** 30 ? (n / 2 ** 30).toFixed(2) + " GB" : n >= 2 ** 20 ? (n / 2 ** 20).toFixed(1) + " MB" : (n / 1024).toFixed(0) + " KB";
+const hrs = s => s >= 86400 * 2 ? (s / 86400).toFixed(1) + " days" : s >= 3600 ? (s / 3600).toFixed(1) + " h" : (s / 60).toFixed(0) + " min";
+function bars(el, rows, f) {
+  const mx = Math.max(...rows.map(r => r[1])) || 1;
+  $(el).innerHTML = rows.map(([n, v, me]) => `<div class="r${me ? " me" : ""}"><span>${n}</span><div class="t"><div style="width:${Math.max(0.5, 100 * v / mx)}%"></div></div><span class="v">${f(v)}</span></div>`).join("");
+}
+
+// ---------- mask ----------
+function layout(K, m) {
+  const t = [], b = [], B = m.block_size, S = m.attention === "block" ? m.summary_tokens_per_block : 0;
+  for (let p = 0; p < K; p++) { t.push(p); b.push(0); if (S && (p + 1) % B === 0) for (let s = 0; s < S; s++) { t.push(p); b.push(1); } }
+  return { t, b };
+}
+function allowed(qt, qb, kt, kb, m) {
+  if (m.attention === "full") return !kb && kt <= qt;
+  const nok = !kb && kt <= qt && qt - kt < m.window;
+  if (m.attention === "sliding") return nok;
+  let bok = kb && ((qb || m.last_token_sees_own_block) ? kt <= qt : kt < qt);
+  if (bok && m.block_lookback != null) bok = Math.floor(qt / m.block_size) - Math.floor(kt / m.block_size) <= m.block_lookback;
+  return nok || bok;
+}
+let LAY = null;
+function drawMask() {
+  const m = cfg.model, K = +$("zoomK").value; $("zoomV").textContent = K;
+  LAY = layout(K, m); const L = LAY.t.length, cv = $("mask");
+  cv.width = L; cv.height = L;
+  const ctx = cv.getContext("2d"), img = ctx.createImageData(L, L);
+  const th = document.documentElement.dataset.theme, dark = th ? th === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  const cN = dark ? [125, 155, 255] : [18, 64, 224], cB = dark ? [255, 122, 77] : [226, 69, 28], cRow = dark ? [37, 48, 85] : [213, 220, 242], cOff = dark ? [15, 20, 40] : [243, 245, 251];
+  for (let q = 0; q < L; q++) for (let k = 0; k < L; k++) {
+    const a = allowed(LAY.t[q], LAY.b[q], LAY.t[k], LAY.b[k], m);
+    const c = a ? (LAY.b[k] ? cB : cN) : (LAY.b[q] ? cRow : cOff), o = 4 * (q * L + k);
+    img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+  $("masksub").textContent = `First ${K} tokens → ${L} positions in the interleaved sequence (${L - K} block tokens). Rows are queries, columns keys.`;
+}
+$("mask").addEventListener("mousemove", e => {
+  if (!LAY) return; const r = e.target.getBoundingClientRect(), L = LAY.t.length;
+  const q = Math.min(L - 1, Math.floor((e.clientY - r.top) / r.height * L)), k = Math.min(L - 1, Math.floor((e.clientX - r.left) / r.width * L));
+  let nN = 0, nB = 0; for (let j = 0; j < L; j++) if (allowed(LAY.t[q], LAY.b[q], LAY.t[j], LAY.b[j], cfg.model)) LAY.b[j] ? nB++ : nN++;
+  const kind = LAY.b[q] ? `block token for tokens ${LAY.t[q] - cfg.model.block_size + 1}–${LAY.t[q]}` : `token ${LAY.t[q]}`;
+  const kk = LAY.b[k] ? `block token (tokens ${LAY.t[k] - cfg.model.block_size + 1}–${LAY.t[k]})` : `token ${LAY.t[k]}`;
+  $("maskinfo").textContent = `Query: ${kind} sees ${nN} normal tokens and ${nB} block tokens. Key under cursor: ${kk} — ${allowed(LAY.t[q], LAY.b[q], LAY.t[k], LAY.b[k], cfg.model) ? "visible" : "hidden"}.`;
+});
+
+// ---------- render ----------
+function update() {
+  fillForm();
+  const m = cfg.model, t = cfg.train, P = params(cfg), vd = vdepth(m);
+  const errs = validate(cfg);
+  $("warn").innerHTML = errs.map(e => `<li>${esc(e)}</li>`).join("");
+  $("okmsg").textContent = errs.length ? "" : "Config is valid.";
+  const S = m.attention === "block" ? m.summary_tokens_per_block / m.block_size : 0;
+  const tokStep = t.batch_size * t.grad_accum * t.seq_len;
+  $("stats").innerHTML = [
+    [fmt(P.total), "parameters"], [fmt(P.nonEmb), "non-embedding"], [vd + (vd !== m.n_layers ? ` (${m.n_layers})` : ""), "effective depth (unique layers)"],
+    ["+" + (100 * S).toFixed(1) + "%", "extra positions from block tokens"], [fmt(tokStep), "tokens per step"], [(m.d_model / m.n_heads).toFixed(0), "head dimension"],
+  ].map(([a, b]) => `<div class="stat"><b>${a}</b><span>${b}</span></div>`).join("");
+  // layers
+  let lh = "";
+  const isL = m.n_loops > 1 && m.loop_end > m.loop_start && m.loop_end <= m.n_layers;
+  const lts = layerTypes(m);
+  for (let i = 0; i < m.n_layers; i++) {
+    if (isL && i === m.loop_start) { lh += `<div class="loop"><em>×${m.n_loops}</em>`; }
+    lh += `<div class="lay${lts && lts[i] === "B" ? " blay" : ""}" title="${lts && lts[i] === "B" ? "block-only layer" : "normal layer"}">${i}${lts && lts[i] === "B" ? "<sup>B</sup>" : ""}</div>`;
+    if (isL && i === m.loop_end - 1) lh += `</div>`;
+  }
+  $("layers").innerHTML = lh;
+  // costs
+  const C = Math.max(128, +$("ctxC").value || 65536), kvh = m.n_kv_heads || m.n_heads, dh = m.d_model / m.n_heads;
+  const variants = [["This model", m, true], ["Full attention", { ...m, attention: "full" }], ["Sliding only", { ...m, attention: "sliding" }]];
+  bars("b1", variants.map(([n, mm, me]) => [n, keysAvg(mm, C), me]), v => fmt(v));
+  bars("b2", variants.map(([n, mm, me]) => [n, 2 * vd * kvh * dh * 2 * cacheEntries(mm, C), me]), bytes);
+  bars("b3", variants.map(([n, mm, me]) => [n, 4 * m.d_model * vd * keysAvg(mm, C), me]), v => fmt(v) + "FLOP");
+  // training compute
+  const nEff = P.nonEmb + (vd - m.n_layers) * P.layer;
+  const tokTotal = tokStep * t.max_steps * (1 + S);
+  const attnTrain = 3 * 4 * m.d_model * vd * keysAvg(m, t.seq_len) * (1 + S);
+  const flops = tokTotal * (6 * (nEff + m.vocab_size * m.d_model / (1 + S))) + tokStep * t.max_steps * attnTrain;
+  const tf = Math.max(1, +$("tflops").value || 100) * 1e12;
+  $("trainstats").innerHTML = [[fmt(tokStep * t.max_steps), "training tokens"], [fmt(flops) + "FLOP", "training compute (approx.)"], [hrs(flops / tf), "time at the throughput above"], [(flops / tf / t.max_steps).toFixed(2) + " s", "per step"]]
+    .map(([a, b]) => `<div class="stat"><b>${a}</b><span>${b}</span></div>`).join("");
+  // export
+  $("json").textContent = JSON.stringify(cfg, null, 2);
+  $("cmd").textContent = `# save the JSON above as configs/my_model.json, then:\npython train.py --config configs/my_model.json`;
+  drawMask();
+  try { localStorage.setItem("btm-config", JSON.stringify(cfg)); } catch (e) {}
+  window.claude?.hot?.snapshot?.(() => ({ cfg, C: $("ctxC").value, tf: $("tflops").value, K: $("zoomK").value }));
+}
+
+// ---------- controls ----------
+$("preset").innerHTML = `<option value="">Presets…</option>` + Object.keys(PRESETS).map(k => `<option>${esc(k)}</option>`).join("");
+$("preset").addEventListener("change", e => { const p = PRESETS[e.target.value]; if (!p) return; hist.push(clone(cfg)); cfg = p(clone(DEFAULTS)); e.target.value = ""; update(); });
+$("undo").addEventListener("click", () => { if (hist.length) { cfg = hist.pop(); update(); } });
+$("reset").addEventListener("click", () => { hist.push(clone(cfg)); cfg = clone(DEFAULTS); update(); });
+["ctxC", "tflops"].forEach(id => $(id).addEventListener("input", () => update()));
+$("zoomK").addEventListener("input", drawMask);
+async function copy(txt) { try { await navigator.clipboard.writeText(txt); $("copied").textContent = "Copied."; } catch (e) { $("copied").textContent = "Copy was blocked; select the text below instead."; } setTimeout(() => $("copied").textContent = "", 2500); }
+$("copyJson").addEventListener("click", () => copy(JSON.stringify(cfg, null, 2)));
+$("copyCmd").addEventListener("click", () => copy("python train.py --config configs/my_model.json"));
+function applyImport(txt) {
+  try { const o = JSON.parse(txt); hist.push(clone(cfg)); cfg = merge(clone(DEFAULTS), o); update(); $("importMsg").textContent = "Applied."; }
+  catch (e) { $("importMsg").textContent = "That is not valid JSON."; }
+}
+$("importBtn").addEventListener("click", () => applyImport($("importTxt").value));
+$("importFile").addEventListener("change", async e => { const f = e.target.files[0]; if (f) applyImport(await f.text()); });
+addEventListener("keydown", e => { if ((e.ctrlKey || e.metaKey) && e.key === "z" && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); $("undo").click(); } });
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", drawMask);
+new MutationObserver(drawMask).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+// ---------- hooks for runs.js (training monitor, served by serve.py) ----------
+window.BTM = { get cfg() { return cfg; }, setCfg(c) { hist.push(clone(cfg)); cfg = merge(clone(DEFAULTS), c); update(); }, validate };
+
+// ---------- boot ----------
+buildForm();
+function start(d) {
+  if (d && d.cfg) cfg = merge(clone(DEFAULTS), d.cfg);
+  if (d && d.C) $("ctxC").value = d.C; if (d && d.tf) $("tflops").value = d.tf; if (d && d.K) $("zoomK").value = d.K;
+  update();
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+<script src="runs.js"></script>
+</body>
+</html>

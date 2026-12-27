@@ -1,0 +1,4 @@
+torch>=2.5        # FlexAttention; CUDA GPU recommended
+transformers      # SmolLM tokenizer
+datasets          # streaming PG-19 / FineWeb
+pytest            # tests

@@ -1,0 +1,97 @@
+{
+  "model": {
+    "vocab_size": 49152,
+    "d_model": 384,
+    "n_layers": 12,
+    "n_heads": 6,
+    "n_kv_heads": 2,
+    "mlp_type": "swiglu",
+    "mlp_hidden": 1024,
+    "norm": "rmsnorm",
+    "qk_norm": false,
+    "dropout": 0.0,
+    "tie_embeddings": true,
+    "bias": false,
+    "init_std": 0.02,
+    "attention": "block",
+    "block_size": 16,
+    "summary_tokens_per_block": 1,
+    "window": 128,
+    "block_lookback": null,
+    "attn_backend": "dense",
+    "block_init": "learned",
+    "separate_block_mlp": false,
+    "block_aux_loss_weight": 0.0,
+    "pos_encoding": "rope",
+    "rope_base": 10000.0,
+    "max_positions": 8192,
+    "within_block_pos_emb": false,
+    "n_loops": 1,
+    "loop_start": 4,
+    "loop_end": 26,
+    "loop_input_injection": "none",
+    "loop_embedding": false,
+    "loop_sampling": "fixed",
+    "loop_backprop_last": null
+  },
+  "data": {
+    "tokenizer": "HuggingFaceTB/SmolLM2-135M",
+    "source": "bin",
+    "hf_dataset": "deepmind/pg19",
+    "hf_config": null,
+    "hf_text_field": "text",
+    "hf_split": "train",
+    "hf_eval_split": "validation",
+    "pack": "within_doc",
+    "text_glob": "data/*.txt",
+    "bin_files": [
+      "C:/Users/jelme/Desktop/Codex/Long range reasoning/data/pg19/train.bin"
+    ],
+    "bin_eval_files": [
+      "C:/Users/jelme/Desktop/Codex/Long range reasoning/data/pg19/validation.bin"
+    ],
+    "bin_dtype": "uint16",
+    "bin_eos": 0,
+    "synthetic_task": "copy"
+  },
+  "train": {
+    "seq_len": 2048,
+    "chunk_len": null,
+    "bptt_chunks": 1,
+    "batch_size": 2,
+    "grad_accum": 8,
+    "max_steps": 3000,
+    "lr": 0.001,
+    "min_lr_ratio": 0.1,
+    "schedule": "cosine",
+    "warmup_steps": 200,
+    "decay_frac": 0.2,
+    "weight_decay": 0.1,
+    "beta1": 0.9,
+    "beta2": 0.95,
+    "grad_clip": 1.0,
+    "dtype": "bf16",
+    "compile": false,
+    "device": "auto",
+    "seed": 0,
+    "log_every": 10,
+    "eval_every": 250,
+    "save_every": 1000,
+    "out_dir": "runs/pg19_block"
+  },
+  "eval": {
+    "eval_batches": 10,
+    "ppl_buckets": 8,
+    "needle": true,
+    "needle_lengths": [
+      1024,
+      2048
+    ],
+    "needle_depths": [
+      0.1,
+      0.5,
+      0.9
+    ],
+    "needle_trials": 5
+  }
+}

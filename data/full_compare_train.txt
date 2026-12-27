@@ -1,0 +1,6 @@
+# Training data mix. One .bin file (or glob) per line; relative paths are relative to this file.
+# Files are sampled in proportion to their size in tokens. Edit while a run trains:
+# the change is picked up within data.bin_reload_every batches (default 100), no restart needed.
+C:/Users/jelme/Desktop/Codex/Invisible_reasoning/looped/data/diverse_train.bin
+C:/Users/jelme/Desktop/Codex/Invisible_reasoning/looped/data/reasoning_train.bin
+pg19/train.bin

@@ -1,0 +1,24 @@
+{
+  "validation": {
+    "file": "validation.bin",
+    "books": 50,
+    "tokens": 4446637,
+    "download_mb": 11,
+    "disk_mb": 9,
+    "median_book_tokens": 75204,
+    "mean_book_tokens": 88932,
+    "min_book_tokens": 10404,
+    "max_book_tokens": 460544
+  },
+  "train": {
+    "file": "train.bin",
+    "books": 3040,
+    "tokens": 300134653,
+    "download_mb": 867,
+    "disk_mb": 600,
+    "median_book_tokens": 76510,
+    "mean_book_tokens": 98728,
+    "min_book_tokens": 28,
+    "max_book_tokens": 1690986
+  }
+}

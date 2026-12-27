@@ -1,0 +1,4 @@
+# Held-out evaluation mix (same format as train_mix.txt).
+C:/Users/jelme/Desktop/Codex/Invisible_reasoning/looped/data/diverse_exam.bin
+C:/Users/jelme/Desktop/Codex/Invisible_reasoning/looped/data/reasoning_exam.bin
+pg19/validation.bin
