@@ -56,9 +56,9 @@ python train.py --config configs/tiny10m_blockonly_b4.json
 
 This config has **9,931,264 parameters** and 21 layers in the pattern
 `3N,3B,1N,3B,1N,3B,1N,3B,3N`. `N` layers use sliding-window normal-token attention
-plus completed block tokens; `B` layers process block tokens only. It keeps the data mix
-and training schedule of `smol135m_blockonly_b4`. Metrics and checkpoints are written to
-`runs/tiny10m_blockonly_b4/`.
+plus completed block tokens; `B` layers process block tokens only. It keeps the original
+from-scratch data mix and training schedule in `configs/smol135m_blockonly_b4.json`.
+Metrics and checkpoints are written to `runs/tiny10m_blockonly_b4/`.
 
 Override any field from the command line: `--set model.block_size=32 train.lr=1e-3`.
 
